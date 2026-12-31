@@ -1,0 +1,8 @@
+databricks-sdk
+databricks-sql-connector
+email-validator
+fastapi
+psycopg2-binary
+pydantic
+sqlalchemy
+uvicorn

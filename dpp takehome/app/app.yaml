@@ -1,0 +1,13 @@
+command:
+  - uvicorn
+  - backend.app:app
+  - --host
+  - 0.0.0.0
+  - --port
+  - "8000"
+
+env:
+  - name: USE_MOCK_BACKEND
+    value: "false"
+  - name: LAKEBASE_INSTANCE_NAME
+    value: "movie-booking-lakebase"

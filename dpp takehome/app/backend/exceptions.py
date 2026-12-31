@@ -1,0 +1,2 @@
+class BookingConflict(Exception):
+    pass

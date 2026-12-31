@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Movie Booking Databricks Architecture</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: Arial, Helvetica, sans-serif;
+        background: #eef2f7;
+        color: #111827;
+      }
+
+      header {
+        padding: 16px 22px 8px;
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 22px;
+        font-weight: 700;
+      }
+
+      p {
+        margin: 0;
+        color: #4b5563;
+        font-size: 14px;
+      }
+
+      .status {
+        margin-top: 10px;
+        font-size: 13px;
+        color: #6b7280;
+      }
+
+      .status.error {
+        color: #b91c1c;
+        white-space: pre-wrap;
+      }
+
+      main {
+        padding: 10px 22px 22px;
+      }
+
+      .diagram-shell {
+        overflow: auto;
+        border: 1px solid #d8dee9;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 10px 12px;
+        box-shadow: 0 10px 26px rgba(17, 24, 39, 0.08);
+      }
+
+      .mermaid {
+        min-width: 980px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Movie Booking Databricks Architecture</h1>
+      <p>Rendered with Mermaid 11 and the Databricks architecture icon pack.</p>
+      <div id="status" class="status">Loading Mermaid and Databricks icons...</div>
+    </header>
+    <main>
+      <div class="diagram-shell">
+        <pre class="mermaid">
+%% Compact Databricks movie booking architecture
+flowchart TB
+  classDef lane fill:#f8fafc,stroke:#cbd5e1,color:#0f172a,stroke-width:1px
+  classDef actor fill:#ffffff,stroke:#94a3b8,color:#0f172a,stroke-width:1px
+
+  subgraph Deploy["Deployment and Governance"]
+    direction LR
+    Repo@{ icon: "databricks-color:git-folders", form: "square", label: "Code Repo", pos: "b" }
+    DAB@{ icon: "databricks-color:asset-bundles", form: "square", label: "Asset Bundle", pos: "b" }
+    Jobs@{ icon: "databricks-color:lakeflow-jobs", form: "square", label: "Workflow Job", pos: "b" }
+    UC@{ icon: "databricks-color:unity-catalog", form: "square", label: "Unity Catalog", pos: "b" }
+    Repo -->|"databricks.yml"| DAB
+    DAB --> Jobs
+    DAB --> UC
+  end
+
+  subgraph Medallion["Config-Driven Lakeflow Medallion"]
+    direction LR
+    Raw@{ icon: "databricks-color:lakehouse-storage", form: "square", label: "Raw Volume", pos: "b" }
+    LDP@{ icon: "databricks-color:spark-declarative-pipelines", form: "square", label: "Lakeflow Pipeline", pos: "b" }
+    Bronze@{ icon: "databricks-color:delta-lake", form: "square", label: "Bronze", pos: "b" }
+    Silver@{ icon: "databricks-color:delta-lake", form: "square", label: "Silver", pos: "b" }
+    Gold@{ icon: "databricks-color:lakehouse-storage", form: "square", label: "Gold Models", pos: "b" }
+    DQ@{ icon: "databricks-color:data-quality-monitoring", form: "square", label: "DQ Rules", pos: "b" }
+
+    Raw --> LDP --> Bronze --> Silver --> Gold
+    DQ -. "YAML expectations" .-> LDP
+  end
+
+  subgraph Serving["Low-Latency Booking Experience"]
+    direction LR
+    User["Global users"]
+    App@{ icon: "databricks-color:databricks-apps", form: "square", label: "Databricks App", pos: "b" }
+    React["React desktop UI"]
+    API["FastAPI APIs"]
+    Lakebase@{ icon: "databricks-color:lakebase", form: "square", label: "Lakebase", pos: "b" }
+    Txn["seat_holds<br/>bookings<br/>booking_seats"]
+
+    User --> App --> React --> API --> Lakebase --> Txn
+  end
+
+  subgraph Analytics["Analytics and Operations"]
+    direction LR
+    Dash@{ icon: "databricks-color:ai-bi-dashboards", form: "square", label: "AI/BI", pos: "b" }
+    Genie@{ icon: "databricks-color:genie-agents", form: "square", label: "Genie", pos: "b" }
+    Obs@{ icon: "databricks-color:lakewatch", form: "square", label: "Observability", pos: "b" }
+  end
+
+  DAB --> App
+  Jobs --> LDP
+  UC -. "governed tables + lineage" .-> Medallion
+  Gold -- "synced read models" --> Lakebase
+  Txn -- "booking events" --> Bronze
+  Gold --> Dash
+  Gold --> Genie
+  App --> Obs
+  LDP --> Obs
+
+  class Deploy,Medallion,Serving,Analytics lane
+  class User,React,API,Txn actor
+        </pre>
+      </div>
+    </main>
+
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+
+      const PACKS = "https://oieduardorabelo.github.io/databricks-architecture-icons/mermaid";
+
+      mermaid.registerIconPacks([
+        { name: "databricks-color", loader: () => fetch(`${PACKS}/databricks-color.json`).then((r) => r.json()) },
+        { name: "databricks", loader: () => fetch(`${PACKS}/databricks.json`).then((r) => r.json()) },
+        { name: "databricks-outline", loader: () => fetch(`${PACKS}/databricks-outline.json`).then((r) => r.json()) },
+      ]);
+
+      const status = document.querySelector("#status");
+
+      try {
+        mermaid.initialize({
+          startOnLoad: false,
+          securityLevel: "loose",
+          theme: "base",
+          themeVariables: {
+            primaryColor: "#ffffff",
+            primaryTextColor: "#111827",
+            primaryBorderColor: "#c9d2df",
+            lineColor: "#5f6b7a",
+            fontFamily: "Arial, Helvetica, sans-serif",
+          },
+          flowchart: {
+            htmlLabels: true,
+            nodeSpacing: 26,
+            rankSpacing: 30,
+            padding: 6,
+            curve: "basis",
+          },
+        });
+
+        await mermaid.run({ querySelector: ".mermaid" });
+        status.textContent = "Rendered successfully.";
+      } catch (error) {
+        status.classList.add("error");
+        status.textContent = `Render failed: ${error.message || error}`;
+        console.error(error);
+      }
+    </script>
+  </body>
+</html>
